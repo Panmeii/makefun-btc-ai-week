@@ -26,7 +26,10 @@ The program self-verifies its output and exits non-zero on failure:
 - 1–280 characters (the gate's window), exactly one line, no leading or
   trailing whitespace
 - names **Bitcoin** and **AI agents**, and says it is about **next week**
-- exactly one sentence, ending with a single period
+- gives each subject a decisive verb (Bitcoin *smashes*, the agents
+  *buy* / *file*) — both must act, not just be named
+- exactly one sentence, ending with a single period; no dotted
+  abbreviation and no period anywhere except the final character
 - commits to a specific outcome (all-time high / buy / crash)
 - no doubled spaces or tabs, no meta words (contest / bounty / judge /
   entry)

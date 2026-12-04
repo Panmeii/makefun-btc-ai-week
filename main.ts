@@ -23,9 +23,11 @@ const PREDICTION =
 // valid if the output is exactly one line inside the gate's 1..280
 // character window, not only whitespace, and actually reads as a single
 // bold prediction about Bitcoin and AI agents next week: it must name
-// Bitcoin, name AI agents, commit to a specific outcome, and end on its
-// punch. Anything else fails loudly (non-zero exit) instead of shipping
-// a broken entry.
+// Bitcoin, name AI agents, give EACH of them a decisive verb (Bitcoin
+// smashes/hits/crashes; the agents buy/file/sell), commit to a specific
+// outcome, and end on its punch — with exactly one period, the final
+// character, and no dotted abbreviation anywhere. Anything else fails
+// loudly (non-zero exit) instead of shipping a broken entry.
 function verifyPrediction(text: string): string[] {
   const problems: string[] = [];
   const trimmed = text.trim();
@@ -59,6 +61,44 @@ function verifyPrediction(text: string): string[] {
     problems.push(`output has ${terminators} sentence terminators, expected exactly 1`);
   if (!/\.$/.test(trimmed))
     problems.push("output does not end with a single period");
+
+  // Both subjects must DO something, not just be named: Bitcoin must be
+  // tied to a decisive prediction verb (it smashes, hits, crashes, soars,
+  // plunges, breaks, or reclaims something), and the AI agents must be
+  // tied to an action verb of their own (they buy, file, sell, trade,
+  // execute, or report). A line that merely mentions both names without
+  // giving each a verb is a caption, not a prediction. The verb is looked
+  // for in the clause following each subject, so a stray verb elsewhere
+  // in the sentence cannot rescue a passive subject.
+  const btcAt = trimmed.search(/bitcoin/i);
+  const agentsAt = trimmed.search(/ai agents/i);
+  const btcClause = btcAt >= 0 ? trimmed.slice(btcAt) : "";
+  const agentsClause = agentsAt >= 0 ? trimmed.slice(agentsAt) : "";
+  if (
+    !/\b(smashes|hits|crashes|soars|plunges|breaks|reclaims|tops|bottoms)\b/i.test(
+      btcClause,
+    )
+  )
+    problems.push("Bitcoin is named but never given a decisive prediction verb");
+  if (
+    !/\b(buy|buys|file|files|sell|sells|trade|trades|execute|executes|report|reports)\b/i.test(
+      agentsClause,
+    )
+  )
+    problems.push("AI agents are named but never given an action verb");
+
+  // Punctuation, tightened: exactly one period in the whole line, and it
+  // must be the final character — no dotted abbreviations (e.g. / i.e. /
+  // Mr. / U.S.) hiding extra periods mid-sentence, and no period
+  // followed by more text. The terminator count above already bounds
+  // . ! ?, but this rule pins the period itself: one dot, at the end.
+  const periods = (trimmed.match(/\./g) ?? []).length;
+  if (periods !== 1)
+    problems.push(`output has ${periods} periods, expected exactly 1 at the end`);
+  if (/\.(?!\s*$)/.test(trimmed))
+    problems.push("output has a period that is not the final character");
+  if (/\b(?:e\.g|i\.e|etc|Mr|Mrs|Ms|Dr|vs|U\.S|No)\./i.test(trimmed))
+    problems.push("output contains a dotted abbreviation");
 
   // The prediction commits to a specific outcome instead of a vague mood:
   // it must state an event (a new high, a buy, a crash) in plain words.
